@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopPredict AI — Real-Time E-Commerce Purchase Intent Predictor</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Subtle radial ambient glow at top of dark plum-black canvas */
+    body {
+      background-color: #0c060a;
+      background-image: radial-gradient(ellipse 80% 38% at 50% -8%, rgba(244, 114, 182, 0.13), transparent 70%);
+      background-repeat: no-repeat;
+    }
+
+    /* Completely hide native browser number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    /* Smooth reveal for inline "What is this?" info boxes */
+    @keyframes infoSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .info-box-animate {
+      animation: infoSlideIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-[#fdf2f8] font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header Bar -->
+  <header class="bg-[#0c060a]/90 backdrop-blur-md border-b border-[#2a1622] sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+        <!-- Left Side: Brand Logo & Title -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-[42px] h-[42px] rounded-xl bg-gradient-to-br from-[#f472b6] to-[#ec4899] flex items-center justify-center shadow-lg shadow-[#ec4899]/25 shrink-0">
+            <svg class="w-6 h-6 text-[#14070e]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight text-[#fdf2f8]">ShopPredict AI</h1>
+            <p class="text-xs sm:text-sm text-[#9e8292]">Real-Time E-Commerce Purchase Intent Predictor</p>
+          </div>
+        </div>
+
+        <!-- Right Side: Touro University Student Identity Card -->
+        <div class="flex items-center gap-3 bg-[#160b12] border border-[#331c2a] rounded-xl px-3.5 py-2 self-start sm:self-auto">
+          <div class="w-9 h-9 rounded-full bg-[#281320] border border-[#4c243b] flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-[#f472b6]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <circle cx="9" cy="10" r="2" />
+              <path stroke-linecap="round" d="M6 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5" />
+              <path stroke-linecap="round" d="M14 9h4M14 13h4" />
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <p class="text-[10px] font-bold uppercase tracking-[0.09em] text-[#b99ead]">TOURO UNIVERSITY</p>
+            <p class="text-xs mt-0.5">
+              <span class="text-[#9e8292]">Name: </span>
+              <strong class="font-bold text-[#fdf2f8]">Sujon Sarkar</strong>
+            </p>
+            <p class="text-xs">
+              <span class="text-[#9e8292]">ID: </span>
+              <span class="font-mono font-semibold text-[#f472b6]">T00621321</span>
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 space-y-6">
+
+    <!-- Live Prediction Server (Flask API) Bar -->
+    <section id="apiServerSection" class="bg-[#140a11] rounded-2xl border border-[#2f1a27] p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-3.5">
+        <!-- Label + (i) Button -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            data-info-trigger="live_api_endpoint"
+            class="text-xs font-bold uppercase tracking-wider text-[#f472b6] hover:text-[#f9a8d4] transition cursor-pointer text-left"
+          >
+            Live API Endpoint
+          </button>
+          <button
+            type="button"
+            data-info-trigger="live_api_endpoint"
+            aria-label="What is Live API Endpoint?"
+            class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0"
+          >i</button>
+        </div>
+
+        <!-- URL Input + Check Server Button -->
+        <div class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <input
+            id="apiUrlInput"
+            type="url"
+            placeholder="https://your-shop-predict-api.onrender.com"
+            autocomplete="url"
+            class="flex-1 rounded-xl border border-[#3a2030] bg-[#1d1018] px-3.5 py-2.5 text-sm text-[#fdf2f8] placeholder-[#9e8292]/60 focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition"
+          />
+          <button
+            id="checkServerBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2a1522] hover:bg-[#381b2d] border border-[#4a263c] text-xs sm:text-sm font-semibold text-[#fdf2f8] transition cursor-pointer shrink-0 disabled:opacity-60"
+          >
+            <svg id="checkServerSpinner" class="hidden animate-spin h-4 w-4 text-[#f472b6]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>Check Server</span>
+          </button>
+        </div>
+
+        <!-- Live Connection Status Pill -->
+        <div id="serverStatusPill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#1d1018] border border-[#3a2030] text-[#b99ead] shrink-0 self-start lg:self-auto">
+          <span id="serverStatusDot" class="w-2 h-2 rounded-full bg-[#9e8292]"></span>
+          <span id="serverStatusText">Not Checked</span>
+        </div>
+      </div>
+
+      <!-- Inline Info Box Container for Live API Endpoint -->
+      <div id="info-slot-live_api_endpoint" class="mt-2.5 hidden"></div>
+
+      <!-- Inline Guidance Message if User Submits Without URL -->
+      <div id="missingUrlNotice" class="hidden mt-3 rounded-xl border border-[#634713] bg-[#261b0a] px-3.5 py-2.5 text-xs text-[#fde68a] flex items-center gap-2">
+        <svg class="w-4 h-4 text-[#fbbf24] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span>Please paste your live Render Flask API URL (or Cloudflare Tunnel URL) above before running a prediction.</span>
+      </div>
+    </section>
+
+    <!-- Two-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- LEFT COLUMN (~58%): Presets & 12-Feature Form -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- Quick Session Presets Card -->
+        <div class="bg-[#140a11] rounded-2xl border border-[#2f1a27] p-5">
+          <div class="mb-3.5">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-info-trigger="quick_presets"
+                class="text-sm font-bold text-[#fdf2f8] hover:text-[#f472b6] transition cursor-pointer text-left"
+              >
+                Quick Session Presets
+              </button>
+              <button
+                type="button"
+                data-info-trigger="quick_presets"
+                aria-label="What are Quick Session Presets?"
+                class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0"
+              >i</button>
+            </div>
+            <p class="text-xs text-[#9e8292] mt-0.5">Auto-fill realistic shopper metrics to test your live Flask API quickly.</p>
+            <div id="info-slot-quick_presets" class="mt-2.5 hidden"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              data-preset="engaged"
+              class="preset-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#1d5742] bg-[#0e281f] hover:bg-[#13362a] text-[#34d399] text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+              <span class="w-2 h-2 rounded-full bg-[#10b981]"></span>
+              Engaged Buyer
+            </button>
+            <button
+              type="button"
+              data-preset="fence"
+              class="preset-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#69294c] bg-[#2a1120] hover:bg-[#38172b] text-[#f9a8d4] text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+              <span class="w-2 h-2 rounded-full bg-[#f266ab]"></span>
+              On-the-Fence Shopper
+            </button>
+            <button
+              type="button"
+              data-preset="casual"
+              class="preset-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#634713] bg-[#261b0a] hover:bg-[#33240d] text-[#fbbf24] text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+              <span class="w-2 h-2 rounded-full bg-[#f59e0b]"></span>
+              Casual Browser
+            </button>
+          </div>
+        </div>
+
+        <!-- 12-Feature Input Form -->
+        <form id="predictForm" class="space-y-5" novalidate>
+
+          <!-- Card 1: PAGE ACTIVITY -->
+          <div class="bg-[#140a11] rounded-2xl border border-[#2f1a27] p-5 sm:p-6">
+            <div class="flex items-center gap-2.5 mb-5 pb-3 border-b border-[#2a1622]">
+              <span class="w-6 h-6 rounded-full bg-[#2a1120] border border-[#54233f] text-[#f472b6] text-xs font-bold flex items-center justify-center">1</span>
+              <h2 class="text-xs font-bold text-[#f472b6] uppercase tracking-wider">PAGE ACTIVITY</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Administrative -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="Administrative" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Administrative Pages Viewed</button>
+                  <button type="button" data-info-trigger="Administrative" aria-label="What is Administrative Pages Viewed?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-Administrative" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="Administrative" name="Administrative" type="number" min="0" step="1" value="2" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="Administrative" data-step-dir="-1" aria-label="Decrease Administrative Pages Viewed" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="Administrative" data-step-dir="1" aria-label="Increase Administrative Pages Viewed" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Administrative_Duration -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="Administrative_Duration" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Admin Duration (sec)</button>
+                  <button type="button" data-info-trigger="Administrative_Duration" aria-label="What is Admin Duration?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-Administrative_Duration" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="Administrative_Duration" name="Administrative_Duration" type="number" min="0" step="5" value="45" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="Administrative_Duration" data-step-dir="-1" aria-label="Decrease Admin Duration" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="Administrative_Duration" data-step-dir="1" aria-label="Increase Admin Duration" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Informational -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="Informational" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Informational Pages Viewed</button>
+                  <button type="button" data-info-trigger="Informational" aria-label="What is Informational Pages Viewed?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-Informational" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="Informational" name="Informational" type="number" min="0" step="1" value="1" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="Informational" data-step-dir="-1" aria-label="Decrease Informational Pages Viewed" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="Informational" data-step-dir="1" aria-label="Increase Informational Pages Viewed" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Informational_Duration -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="Informational_Duration" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Info Duration (sec)</button>
+                  <button type="button" data-info-trigger="Informational_Duration" aria-label="What is Info Duration?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-Informational_Duration" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="Informational_Duration" name="Informational_Duration" type="number" min="0" step="5" value="15" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="Informational_Duration" data-step-dir="-1" aria-label="Decrease Info Duration" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="Informational_Duration" data-step-dir="1" aria-label="Increase Info Duration" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ProductRelated -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="ProductRelated" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Product Pages Viewed</button>
+                  <button type="button" data-info-trigger="ProductRelated" aria-label="What is Product Pages Viewed?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-ProductRelated" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="ProductRelated" name="ProductRelated" type="number" min="0" step="1" value="18" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="ProductRelated" data-step-dir="-1" aria-label="Decrease Product Pages Viewed" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="ProductRelated" data-step-dir="1" aria-label="Increase Product Pages Viewed" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ProductRelated_Duration -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="ProductRelated_Duration" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Product Duration (sec)</button>
+                  <button type="button" data-info-trigger="ProductRelated_Duration" aria-label="What is Product Duration?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-ProductRelated_Duration" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="ProductRelated_Duration" name="ProductRelated_Duration" type="number" min="0" step="25" value="620" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="ProductRelated_Duration" data-step-dir="-1" aria-label="Decrease Product Duration" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="ProductRelated_Duration" data-step-dir="1" aria-label="Increase Product Duration" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: GOOGLE ANALYTICS ENGAGEMENT METRICS -->
+          <div class="bg-[#140a11] rounded-2xl border border-[#2f1a27] p-5 sm:p-6">
+            <div class="flex items-center gap-2.5 mb-5 pb-3 border-b border-[#2a1622]">
+              <span class="w-6 h-6 rounded-full bg-[#2a1120] border border-[#54233f] text-[#f472b6] text-xs font-bold flex items-center justify-center">2</span>
+              <h2 class="text-xs font-bold text-[#f472b6] uppercase tracking-wider">GOOGLE ANALYTICS ENGAGEMENT METRICS</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- BounceRates -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="BounceRates" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Bounce Rate</button>
+                  <button type="button" data-info-trigger="BounceRates" aria-label="What is Bounce Rate?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-BounceRates" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="BounceRates" name="BounceRates" type="number" min="0" max="0.2" step="0.005" value="0.02" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="BounceRates" data-step-dir="-1" aria-label="Decrease Bounce Rate" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="BounceRates" data-step-dir="1" aria-label="Increase Bounce Rate" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+                <p class="mt-1 text-xs text-[#9e8292]">0.00 to 0.20</p>
+              </div>
+
+              <!-- ExitRates -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="ExitRates" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Exit Rate</button>
+                  <button type="button" data-info-trigger="ExitRates" aria-label="What is Exit Rate?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-ExitRates" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="ExitRates" name="ExitRates" type="number" min="0" max="0.2" step="0.005" value="0.035" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="ExitRates" data-step-dir="-1" aria-label="Decrease Exit Rate" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="ExitRates" data-step-dir="1" aria-label="Increase Exit Rate" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+                <p class="mt-1 text-xs text-[#9e8292]">0.00 to 0.20</p>
+              </div>
+
+              <!-- PageValues -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="PageValues" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Page Value Score</button>
+                  <button type="button" data-info-trigger="PageValues" aria-label="What is Page Value Score?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-PageValues" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="PageValues" name="PageValues" type="number" min="0" step="1" value="8.5" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="PageValues" data-step-dir="-1" aria-label="Decrease Page Value Score" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="PageValues" data-step-dir="1" aria-label="Increase Page Value Score" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+                <p class="mt-1 text-xs text-[#9e8292]">Avg transaction value of visited pages</p>
+              </div>
+
+              <!-- SpecialDay -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="SpecialDay" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Special Day Proximity</button>
+                  <button type="button" data-info-trigger="SpecialDay" aria-label="What is Special Day Proximity?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-SpecialDay" class="mb-2 hidden"></div>
+                <div class="relative flex items-center">
+                  <input id="SpecialDay" name="SpecialDay" type="number" min="0" max="1" step="0.2" value="0" required
+                    class="w-full rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-20 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition" />
+                  <div class="absolute right-1.5 flex items-center rounded-lg bg-[#2a1522] border border-[#422235] overflow-hidden">
+                    <button type="button" data-step-target="SpecialDay" data-step-dir="-1" aria-label="Decrease Special Day Proximity" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">−</button>
+                    <span class="w-px h-4 bg-[#422235]"></span>
+                    <button type="button" data-step-target="SpecialDay" data-step-dir="1" aria-label="Increase Special Day Proximity" class="w-7 h-7 flex items-center justify-center text-[#d8b4c8] hover:text-[#f472b6] hover:bg-[#381b2d] transition cursor-pointer font-bold text-sm">+</button>
+                  </div>
+                </div>
+                <p class="mt-1 text-xs text-[#9e8292]">0.0 = normal day, 1.0 = major holiday</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: SESSION CONTEXT -->
+          <div class="bg-[#140a11] rounded-2xl border border-[#2f1a27] p-5 sm:p-6">
+            <div class="flex items-center gap-2.5 mb-5 pb-3 border-b border-[#2a1622]">
+              <span class="w-6 h-6 rounded-full bg-[#2a1120] border border-[#54233f] text-[#f472b6] text-xs font-bold flex items-center justify-center">3</span>
+              <h2 class="text-xs font-bold text-[#f472b6] uppercase tracking-wider">SESSION CONTEXT</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Returning_Visitor -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="Returning_Visitor" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Visitor Type</button>
+                  <button type="button" data-info-trigger="Returning_Visitor" aria-label="What is Visitor Type?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-Returning_Visitor" class="mb-2 hidden"></div>
+                <div class="relative">
+                  <select id="Returning_Visitor" name="Returning_Visitor"
+                    class="w-full appearance-none rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-10 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition cursor-pointer">
+                    <option value="1" selected class="bg-[#1d1018] text-[#fdf2f8]">Returning Visitor</option>
+                    <option value="0" class="bg-[#1d1018] text-[#fdf2f8]">New Visitor</option>
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#d8b4c8]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Weekend -->
+              <div>
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <button type="button" data-info-trigger="Weekend" class="text-xs font-semibold text-[#fdf2f8]/90 hover:text-[#f472b6] transition cursor-pointer text-left">Weekend Visit</button>
+                  <button type="button" data-info-trigger="Weekend" aria-label="What is Weekend Visit?" class="info-btn w-[18px] h-[18px] rounded-full border border-[#4c2a3e] text-[#f472b6] hover:border-[#f472b6] text-[11px] font-bold flex items-center justify-center transition cursor-pointer shrink-0">i</button>
+                </div>
+                <div id="info-slot-Weekend" class="mb-2 hidden"></div>
+                <div class="relative">
+                  <select id="Weekend" name="Weekend"
+                    class="w-full appearance-none rounded-xl border border-[#3a2030] bg-[#1d1018] pl-3.5 pr-10 py-2.5 text-sm text-[#fdf2f8] focus:border-[#f472b6] focus:ring-2 focus:ring-[#f472b6]/30 outline-none transition cursor-pointer">
+                    <option value="0" class="bg-[#1d1018] text-[#fdf2f8]">Weekday</option>
+                    <option value="1" selected class="bg-[#1d1018] text-[#fdf2f8]">Weekend</option>
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[#d8b4c8]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary CTA Button -->
+          <button
+            id="predictBtn"
+            type="submit"
+            class="w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#f472b6] to-[#ec4899] hover:from-[#f685c1] hover:to-[#f05ca8] hover:shadow-[0_0_24px_rgba(236,72,153,0.4)] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-[#14070e] font-bold text-sm sm:text-base py-3.5 px-6 rounded-xl shadow-lg shadow-[#ec4899]/25 transition-all cursor-pointer"
+          >
+            <svg id="predictSpinner" class="hidden animate-spin h-5 w-5 text-[#14070e]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span id="predictBtnText">Predict Purchase Intent</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- RIGHT COLUMN (~42%): Sticky Prediction Output Panel -->
+      <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+
+        <!-- Render Free-Tier Cold-Start Banner (shown after 4s wait) -->
+        <div id="coldStartBanner" class="hidden rounded-2xl border border-[#634713] bg-[#261b0a] p-4">
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-[#fbbf24] shrink-0 mt-0.5 animate-pulse" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-[#fbbf24]">Waking Up Live Server</h4>
+                <span id="coldStartTimerText" class="font-mono text-xs font-semibold text-[#fde68a]">4s elapsed</span>
+              </div>
+              <p class="text-xs text-[#fde68a]/90 leading-relaxed">
+                Render's free tier sleeps after 15 minutes of inactivity and typically takes 45–60 seconds to wake up on the first request. Waiting for your live Flask API response...
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Network / CORS Diagnostic Card -->
+        <div id="errorBox" class="hidden rounded-2xl border border-rose-500/40 bg-rose-950/60 p-4">
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div class="space-y-1.5">
+              <h4 class="text-sm font-bold text-rose-200">Live API Request Failed</h4>
+              <p id="errorMessage" class="text-xs text-rose-200/90 leading-relaxed"></p>
+              <ul class="text-[11px] text-rose-300/80 list-disc pl-4 space-y-0.5 pt-1">
+                <li>Verify your Render URL has no typos and starts with <code class="font-mono">https://</code>.</li>
+                <li>Ensure your Render web service status is <strong>Live</strong>.</li>
+                <li>Confirm <code class="font-mono">CORS(app)</code> is enabled in <code class="font-mono">app.py</code> using <code class="font-mono">flask-cors</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Prediction Output Card -->
+        <div class="bg-[#140a11] rounded-2xl border border-[#2f1a27] p-5 sm:p-6">
+          <!-- Card Header Row -->
+          <div class="flex items-center justify-between gap-2 pb-4 border-b border-[#2a1622]">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#9e8292]">PREDICTION OUTPUT</span>
+            <span id="liveResultBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#1d1018] text-[#b99ead] border border-[#3a2030]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#9e8292]"></span>
+              Awaiting Live API
+            </span>
+          </div>
+
+          <!-- Clean Empty State (Shown Before First Live Prediction) -->
+          <div id="emptyState" class="py-10 text-center space-y-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-[#1d1018] border border-[#3a2030] flex items-center justify-center mx-auto text-[#f472b6]">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <div class="space-y-1.5 max-w-xs mx-auto">
+              <h3 class="text-sm font-bold text-[#fdf2f8]">Ready for Live Prediction</h3>
+              <p class="text-xs text-[#9e8292] leading-relaxed">
+                Enter your deployed Flask API URL above, adjust the shopper metrics (or pick a preset), and click <strong class="text-[#fdf2f8]">Predict Purchase Intent</strong> to query your live model.
+              </p>
+            </div>
+          </div>
+
+          <!-- Live Prediction Results Container (Hidden Until Real API Responds) -->
+          <div id="resultContent" class="hidden pt-5 space-y-6">
+            <!-- Status Pill & Big Probability Readout -->
+            <div class="space-y-3">
+              <div id="predictionBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-bold bg-[#0e281f] text-[#34d399] border border-[#1d5742]">
+                <span id="predictionDot" class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+                <span id="predictionLabel">Likely to Purchase</span>
+              </div>
+
+              <div>
+                <p class="text-xs font-medium text-[#9e8292]">Estimated Purchase Probability</p>
+                <p id="probReadout" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#fdf2f8] mt-1">--%</p>
+              </div>
+
+              <!-- Horizontal Probability Meter with 50% Threshold Marker -->
+              <div class="pt-1">
+                <div class="relative h-3 w-full bg-[#291722] rounded-full overflow-hidden">
+                  <div
+                    id="probBar"
+                    class="h-full rounded-full bg-[#10b981] transition-all duration-500 ease-out"
+                    style="width: 0%;"
+                  ></div>
+                  <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-white z-10" title="50% Decision Threshold"></div>
+                </div>
+                <div class="flex justify-between text-[11px] font-medium text-[#9e8292] mt-2">
+                  <span>0%</span>
+                  <span class="text-[#fdf2f8]/80 font-semibold">50% Threshold</span>
+                  <span>100%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recommended Store Action Callout Card -->
+            <div class="rounded-xl bg-[#1c0f17] border border-[#341c2a] p-4">
+              <div class="flex items-center gap-2 mb-1.5">
+                <svg class="w-4 h-4 text-[#f472b6]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-[#fdf2f8]">RECOMMENDED STORE ACTION</h4>
+              </div>
+              <p id="recommendedAction" class="text-sm text-[#d8c4cf] leading-relaxed">--</p>
+            </div>
+
+            <!-- Top Signal Drivers (ONLY shown if returned by the live Flask API) -->
+            <div id="driversSection" class="hidden space-y-3.5 pt-3 border-t border-[#2a1622]">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-[#fdf2f8]">TOP SIGNAL DRIVERS</h4>
+                <span class="text-[11px] text-[#9e8292]">From live model</span>
+              </div>
+              <div id="driversList" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ShopPredict AI — 100% Live Production Frontend
+     * Connects exclusively to a live Flask REST API (Render or Cloudflare Tunnel).
+     */
+    (function () {
+      // Optional: Paste your deployed Render URL here to hardcode it for everyone who opens this file
+      const DEFAULT_API_URL = "";
+      const STORAGE_KEY = "shoppredict_live_api_url";
+
+      // Plain-English "What is this?" explanations for every field & section
+      const FIELD_INFO = {
+        live_api_endpoint: {
+          desc: "The public web address of your deployed Python Flask backend that runs the real machine learning model and returns live predictions.",
+          example: "e.g., https://shop-predict-api.onrender.com or a temporary https://xxxx.trycloudflare.com tunnel URL."
+        },
+        quick_presets: {
+          desc: "One-click shopper profiles that automatically fill in all 12 session inputs so evaluators can test your live API without typing every number manually.",
+          example: "Pick Engaged Buyer, On-the-Fence Shopper, or Casual Browser, then click Predict Purchase Intent."
+        },
+        Administrative: {
+          desc: "Total number of account, login, shopping cart, or checkout pages the shopper opened during their visit.",
+          example: "Typical range: 0 when just browsing, 2–5 when actively checking out."
+        },
+        Administrative_Duration: {
+          desc: "Total time (in seconds) the shopper spent on account, shopping cart, or checkout pages.",
+          example: "Typical range: 0 sec for casual visitors, 45–120+ sec for buyers entering shipping/payment details."
+        },
+        Informational: {
+          desc: "Number of store policy or help pages viewed—such as About Us, FAQ, Shipping Info, or Return Policy.",
+          example: "Typical range: 0–2 pages during a normal shopping session."
+        },
+        Informational_Duration: {
+          desc: "Total seconds the shopper spent reading store policy, shipping, or FAQ pages.",
+          example: "Typical range: 0 sec if skipped, 15–60 sec when checking return or delivery policies."
+        },
+        ProductRelated: {
+          desc: "Number of individual product pages or category listings the shopper viewed during the session.",
+          example: "Typical range: 4–8 pages for a quick glance, 20–40+ pages for serious comparison shopping."
+        },
+        ProductRelated_Duration: {
+          desc: "Total seconds spent looking at product photos, prices, specifications, and customer reviews.",
+          example: "Typical range: 60–200 sec for casual browsing, 600–1500+ sec for engaged shoppers."
+        },
+        BounceRates: {
+          desc: "Average Google Analytics bounce rate (decimal fraction) of the pages visited—measuring how often visitors leave immediately after viewing one page.",
+          example: "Typical range: 0.00 to 0.20 (lower numbers mean stronger shopper engagement)."
+        },
+        ExitRates: {
+          desc: "Average fraction of store visits that ended on the pages this shopper viewed.",
+          example: "Typical range: 0.00 to 0.20 (lower values suggest the shopper is moving deeper toward checkout)."
+        },
+        PageValues: {
+          desc: "Historical transaction value score assigned by analytics to the pages visited before a purchase.",
+          example: "Typical range: 0.0 for general browsing, 15.0–40.0+ for high-converting product or cart pages."
+        },
+        SpecialDay: {
+          desc: "Closeness of the shopping visit to a major holiday or promotional sale day (like Mother's Day or Valentine's Day).",
+          example: "Typical range: 0.0 = normal day, 0.6–1.0 = right before or on a major holiday/sale."
+        },
+        Returning_Visitor: {
+          desc: "Indicates whether this shopper has visited your online store previously or is arriving for the very first time.",
+          example: "Options: Returning Visitor (1) or New Visitor (0)."
+        },
+        Weekend: {
+          desc: "Indicates whether the shopping session is taking place on a weekday or over the weekend.",
+          example: "Options: Weekday = Mon–Fri (0), Weekend = Sat–Sun (1)."
+        }
+      };
+
+      // Quick Session Presets (realistic test values for live API)
+      const PRESETS = {
+        engaged: {
+          Administrative: 3,
+          Administrative_Duration: 85,
+          Informational: 1,
+          Informational_Duration: 24,
+          ProductRelated: 32,
+          ProductRelated_Duration: 1350,
+          BounceRates: 0.008,
+          ExitRates: 0.019,
+          PageValues: 28.5,
+          SpecialDay: 0,
+          Returning_Visitor: 1,
+          Weekend: 0,
+        },
+        fence: {
+          Administrative: 2,
+          Administrative_Duration: 45,
+          Informational: 1,
+          Informational_Duration: 15,
+          ProductRelated: 18,
+          ProductRelated_Duration: 620,
+          BounceRates: 0.02,
+          ExitRates: 0.035,
+          PageValues: 8.5,
+          SpecialDay: 0,
+          Returning_Visitor: 1,
+          Weekend: 1,
+        },
+        casual: {
+          Administrative: 0,
+          Administrative_Duration: 0,
+          Informational: 0,
+          Informational_Duration: 0,
+          ProductRelated: 4,
+          ProductRelated_Duration: 65,
+          BounceRates: 0.12,
+          ExitRates: 0.15,
+          PageValues: 0,
+          SpecialDay: 0,
+          Returning_Visitor: 0,
+          Weekend: 1,
+        },
+      };
+
+      const FEATURE_KEYS = [
+        "Administrative",
+        "Administrative_Duration",
+        "Informational",
+        "Informational_Duration",
+        "ProductRelated",
+        "ProductRelated_Duration",
+        "BounceRates",
+        "ExitRates",
+        "PageValues",
+        "SpecialDay",
+        "Returning_Visitor",
+        "Weekend",
+      ];
+
+      // DOM References
+      const apiUrlInput = document.getElementById("apiUrlInput");
+      const checkServerBtn = document.getElementById("checkServerBtn");
+      const checkServerSpinner = document.getElementById("checkServerSpinner");
+      const serverStatusPill = document.getElementById("serverStatusPill");
+      const serverStatusDot = document.getElementById("serverStatusDot");
+      const serverStatusText = document.getElementById("serverStatusText");
+      const missingUrlNotice = document.getElementById("missingUrlNotice");
+
+      const predictForm = document.getElementById("predictForm");
+      const predictBtn = document.getElementById("predictBtn");
+      const predictSpinner = document.getElementById("predictSpinner");
+      const predictBtnText = document.getElementById("predictBtnText");
+
+      const coldStartBanner = document.getElementById("coldStartBanner");
+      const coldStartTimerText = document.getElementById("coldStartTimerText");
+      const errorBox = document.getElementById("errorBox");
+      const errorMessage = document.getElementById("errorMessage");
+
+      const liveResultBadge = document.getElementById("liveResultBadge");
+      const emptyState = document.getElementById("emptyState");
+      const resultContent = document.getElementById("resultContent");
+      const predictionBadge = document.getElementById("predictionBadge");
+      const predictionDot = document.getElementById("predictionDot");
+      const predictionLabel = document.getElementById("predictionLabel");
+      const probReadout = document.getElementById("probReadout");
+      const probBar = document.getElementById("probBar");
+      const recommendedAction = document.getElementById("recommendedAction");
+      const driversSection = document.getElementById("driversSection");
+      const driversList = document.getElementById("driversList");
+
+      // 1. Initialize API URL from localStorage or DEFAULT_API_URL
+      try {
+        const savedUrl = localStorage.getItem(STORAGE_KEY);
+        apiUrlInput.value = savedUrl !== null ? savedUrl : DEFAULT_API_URL;
+      } catch (_) {
+        apiUrlInput.value = DEFAULT_API_URL;
+      }
+
+      apiUrlInput.addEventListener("input", () => {
+        missingUrlNotice.classList.add("hidden");
+        try {
+          localStorage.setItem(STORAGE_KEY, apiUrlInput.value.trim());
+        } catch (_) {}
+      });
+
+      // 2. Clickable "What is this?" Inline Info Boxes (Single Open at a Time)
+      let activeInfoKey = null;
+
+      function closeAllInfoBoxes() {
+        if (!activeInfoKey) return;
+        const prevSlot = document.getElementById(`info-slot-${activeInfoKey}`);
+        if (prevSlot) {
+          prevSlot.classList.add("hidden");
+          prevSlot.innerHTML = "";
+        }
+        document.querySelectorAll(`.info-btn[data-info-trigger="${activeInfoKey}"]`).forEach((btn) => {
+          btn.classList.remove("bg-[#f472b6]", "text-[#14070e]", "border-[#f472b6]");
+          btn.classList.add("text-[#f472b6]", "border-[#4c2a3e]");
+        });
+        activeInfoKey = null;
+      }
+
+      function toggleInfoBox(key) {
+        if (activeInfoKey === key) {
+          closeAllInfoBoxes();
+          return;
+        }
+        closeAllInfoBoxes();
+
+        const info = FIELD_INFO[key];
+        const slot = document.getElementById(`info-slot-${key}`);
+        if (!info || !slot) return;
+
+        slot.innerHTML = `
+          <div class="info-box-animate relative rounded-xl bg-[#20101a] border border-[#3a2030] border-l-[3px] border-l-[#f472b6] px-3.5 py-2.5 pr-8 text-xs">
+            <button type="button" class="close-info-btn absolute top-2 right-2 w-5 h-5 rounded-md text-[#9e8292] hover:text-[#fdf2f8] hover:bg-[#331a29] flex items-center justify-center transition cursor-pointer" aria-label="Close explanation">&times;</button>
+            <p class="font-bold text-[#f472b6] mb-1">What is this?</p>
+            <p class="text-[#fdf2f8]/90 leading-relaxed">${info.desc}</p>
+            <p class="text-[#9e8292] mt-1.5 text-[11px]">${info.example}</p>
+          </div>
+        `;
+        slot.classList.remove("hidden");
+
+        const closeBtn = slot.querySelector(".close-info-btn");
+        if (closeBtn) {
+          closeBtn.addEventListener("click", closeAllInfoBoxes);
+        }
+
+        document.querySelectorAll(`.info-btn[data-info-trigger="${key}"]`).forEach((btn) => {
+          btn.classList.remove("text-[#f472b6]", "border-[#4c2a3e]");
+          btn.classList.add("bg-[#f472b6]", "text-[#14070e]", "border-[#f472b6]");
+        });
+
+        activeInfoKey = key;
+      }
+
+      document.querySelectorAll("[data-info-trigger]").forEach((el) => {
+        el.addEventListener("click", () => {
+          toggleInfoBox(el.getAttribute("data-info-trigger"));
+        });
+      });
+
+      // 3. Custom Dark-Plum Number Stepper Controls (Decimal-Safe)
+      function getDecimalPlaces(numStr) {
+        const match = String(numStr).match(/(?:\.(\d+))$/);
+        return match ? match[1].length : 0;
+      }
+
+      document.querySelectorAll("[data-step-target]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.getAttribute("data-step-target");
+          const dir = parseInt(btn.getAttribute("data-step-dir"), 10);
+          const input = document.getElementById(targetId);
+          if (!input) return;
+
+          const stepStr = input.getAttribute("step") || "1";
+          const step = parseFloat(stepStr);
+          const min = input.hasAttribute("min") ? parseFloat(input.getAttribute("min")) : -Infinity;
+          const max = input.hasAttribute("max") ? parseFloat(input.getAttribute("max")) : Infinity;
+          const current = parseFloat(input.value);
+          const base = Number.isNaN(current) ? 0 : current;
+
+          const decimals = Math.max(getDecimalPlaces(stepStr), getDecimalPlaces(input.value));
+          let nextVal = base + dir * step;
+          if (nextVal < min) nextVal = min;
+          if (nextVal > max) nextVal = max;
+
+          // Round cleanly to eliminate floating-point artifacts
+          const factor = Math.pow(10, decimals);
+          nextVal = Math.round(nextVal * factor) / factor;
+          input.value = nextVal;
+          input.focus();
+        });
+      });
+
+      // 4. Quick Session Presets
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const preset = PRESETS[btn.getAttribute("data-preset")];
+          if (!preset) return;
+          Object.entries(preset).forEach(([key, val]) => {
+            const el = document.getElementById(key);
+            if (el) el.value = val;
+          });
+        });
+      });
+
+      // 5. Server Status Pill Helper
+      function setServerStatus(state, text) {
+        if (state === "connected") {
+          serverStatusPill.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#0e281f] border border-[#1d5742] text-[#34d399] shrink-0 self-start lg:self-auto";
+          serverStatusDot.className = "w-2 h-2 rounded-full bg-[#10b981]";
+        } else if (state === "waking") {
+          serverStatusPill.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#261b0a] border border-[#634713] text-[#fbbf24] shrink-0 self-start lg:self-auto";
+          serverStatusDot.className = "w-2 h-2 rounded-full bg-[#f59e0b] animate-pulse";
+        } else if (state === "error") {
+          serverStatusPill.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-950/70 border border-rose-500/40 text-rose-300 shrink-0 self-start lg:self-auto";
+          serverStatusDot.className = "w-2 h-2 rounded-full bg-rose-400";
+        } else {
+          serverStatusPill.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#1d1018] border border-[#3a2030] text-[#b99ead] shrink-0 self-start lg:self-auto";
+          serverStatusDot.className = "w-2 h-2 rounded-full bg-[#9e8292]";
+        }
+        serverStatusText.textContent = text;
+      }
+
+      function normalizeBaseUrl() {
+        const raw = apiUrlInput.value.trim().replace(/\/+$/, "");
+        if (!raw) return "";
+        return raw.replace(/\/predict$/i, "");
+      }
+
+      function promptForApiUrl() {
+        missingUrlNotice.classList.remove("hidden");
+        apiUrlInput.scrollIntoView({ behavior: "smooth", block: "center" });
+        apiUrlInput.focus();
+      }
+
+      // 6. "Check Server" Live Health Ping (GET {baseUrl}/)
+      checkServerBtn.addEventListener("click", async () => {
+        const baseUrl = normalizeBaseUrl();
+        if (!baseUrl) {
+          promptForApiUrl();
+          return;
+        }
+
+        missingUrlNotice.classList.add("hidden");
+        checkServerBtn.disabled = true;
+        checkServerSpinner.classList.remove("hidden");
+        setServerStatus("waking", "Checking Server...");
+
+        const startTime = performance.now();
+        const wakeTimer = setTimeout(() => {
+          setServerStatus("waking", "Waking Server...");
+        }, 3500);
+
+        try {
+          const res = await fetch(`${baseUrl}/`, { method: "GET" });
+          const latencyMs = Math.round(performance.now() - startTime);
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          setServerStatus("connected", `Live & Connected • ${latencyMs}ms`);
+        } catch (err) {
+          setServerStatus("error", `Unreachable (${err.message})`);
+        } finally {
+          clearTimeout(wakeTimer);
+          checkServerBtn.disabled = false;
+          checkServerSpinner.classList.add("hidden");
+        }
+      });
+
+      // 7. Extract 12 Numeric Fields
+      function getFormPayload() {
+        const payload = {};
+        FEATURE_KEYS.forEach((key) => {
+          const el = document.getElementById(key);
+          const parsed = parseFloat(el ? el.value : 0);
+          payload[key] = Number.isNaN(parsed) ? 0 : parsed;
+        });
+        return payload;
+      }
+
+      // 8. Render Real Live API Response
+      function renderLiveResult(data, latencyMs) {
+        emptyState.classList.add("hidden");
+        resultContent.classList.remove("hidden");
+
+        liveResultBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#0e281f] text-[#34d399] border border-[#1d5742]";
+        liveResultBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span> Live API • ${latencyMs} ms`;
+
+        const predText = String(data.purchase_prediction || "");
+        const isLikely =
+          data.prediction_code === 1 ||
+          (predText.toLowerCase().includes("likely to purchase") &&
+            !predText.toLowerCase().includes("unlikely"));
+
+        const probPercent =
+          typeof data.purchase_probability_percent === "number"
+            ? Math.max(0, Math.min(100, data.purchase_probability_percent))
+            : isLikely
+            ? 80
+            : 20;
+
+        predictionLabel.textContent = predText || (isLikely ? "Likely to Purchase" : "Unlikely to Purchase");
+
+        if (isLikely) {
+          predictionBadge.className = "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-bold bg-[#0e281f] text-[#34d399] border border-[#1d5742]";
+          predictionDot.className = "w-2.5 h-2.5 rounded-full bg-[#10b981]";
+          probBar.className = "h-full rounded-full bg-[#10b981] transition-all duration-500 ease-out";
+        } else {
+          predictionBadge.className = "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-bold bg-[#261b0a] text-[#fbbf24] border border-[#634713]";
+          predictionDot.className = "w-2.5 h-2.5 rounded-full bg-[#f59e0b]";
+          probBar.className = "h-full rounded-full bg-[#f59e0b] transition-all duration-500 ease-out";
+        }
+
+        probReadout.textContent = `${probPercent.toFixed(1)}%`;
+        probBar.style.width = `${probPercent}%`;
+
+        recommendedAction.textContent =
+          data.recommended_action ||
+          "Review the shopper's session metrics and tailor on-site messaging accordingly.";
+
+        // Render Top Signal Drivers ONLY if returned by the live Flask API
+        if (Array.isArray(data.top_drivers) && data.top_drivers.length > 0) {
+          driversSection.classList.remove("hidden");
+          const maxAbs = Math.max(
+            ...data.top_drivers.map((d) => Math.abs(Number(d.impact ?? d.contribution ?? 0))),
+            0.1
+          );
+          driversList.innerHTML = data.top_drivers
+            .map((driver) => {
+              const val = Number(driver.impact ?? driver.contribution ?? 0);
+              const isPositive = val >= 0;
+              const widthPct = Math.min(100, Math.max(8, (Math.abs(val) / maxAbs) * 100));
+              const sign = isPositive ? "+" : "";
+              const barColor = isPositive ? "bg-[#10b981]" : "bg-[#f59e0b]";
+              const textColor = isPositive ? "text-[#34d399]" : "text-[#fbbf24]";
+              const label = driver.label || driver.feature || "Signal";
+              return `
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-medium text-[#fdf2f8]/90">${label}</span>
+                    <span class="font-mono font-semibold ${textColor}">${sign}${val.toFixed(2)}</span>
+                  </div>
+                  <div class="h-2 w-full bg-[#291722] rounded-full overflow-hidden">
+                    <div class="h-full rounded-full ${barColor} transition-all duration-500" style="width: ${widthPct.toFixed(1)}%"></div>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+        } else {
+          driversSection.classList.add("hidden");
+          driversList.innerHTML = "";
+        }
+      }
+
+      // 9. Form Submit -> Real POST {baseUrl}/predict
+      predictForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorBox.classList.add("hidden");
+
+        const baseUrl = normalizeBaseUrl();
+        if (!baseUrl) {
+          promptForApiUrl();
+          return;
+        }
+
+        missingUrlNotice.classList.add("hidden");
+        const endpoint = `${baseUrl}/predict`;
+        const payload = getFormPayload();
+
+        predictBtn.disabled = true;
+        predictSpinner.classList.remove("hidden");
+        predictBtnText.textContent = "Querying Live Flask API...";
+
+        const startTime = performance.now();
+        let elapsedInterval = null;
+
+        // Render free-tier cold-start banner after 4 seconds with live elapsed counter
+        const coldStartTimeout = setTimeout(() => {
+          coldStartBanner.classList.remove("hidden");
+          setServerStatus("waking", "Waking Server...");
+          let seconds = 4;
+          coldStartTimerText.textContent = `${seconds}s elapsed`;
+          elapsedInterval = setInterval(() => {
+            seconds += 1;
+            coldStartTimerText.textContent = `${seconds}s elapsed`;
+          }, 1000);
+        }, 4000);
+
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const latencyMs = Math.round(performance.now() - startTime);
+
+          if (!res.ok) {
+            throw new Error(`Server responded with HTTP ${res.status} (${res.statusText}).`);
+          }
+
+          const data = await res.json();
+          setServerStatus("connected", `Live & Connected • ${latencyMs}ms`);
+          renderLiveResult(data, latencyMs);
+        } catch (err) {
+          setServerStatus("error", "Connection Failed");
+          errorMessage.textContent = `Could not reach ${endpoint}. Error: ${err.message}`;
+          errorBox.classList.remove("hidden");
+        } finally {
+          clearTimeout(coldStartTimeout);
+          if (elapsedInterval) clearInterval(elapsedInterval);
+          coldStartBanner.classList.add("hidden");
+          predictBtn.disabled = false;
+          predictSpinner.classList.add("hidden");
+          predictBtnText.textContent = "Predict Purchase Intent";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
